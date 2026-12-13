@@ -60,6 +60,15 @@
   #loader.dragging .box { border-color: var(--accent); color: var(--accent); }
   #loader button { margin-top: 12px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; }
   #loader code { background: var(--chip-bg); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 60; }
+  #modal[hidden] { display: none; }
+  #modal .mbox { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; max-width: 480px; width: 92vw; position: relative; }
+  #modal h3 { margin: 0 0 6px; font-size: 15px; }
+  #modal p { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  #modal code { display: block; background: var(--chip-bg); padding: 10px 12px; border-radius: 8px; font-size: 13px; user-select: all; }
+  #modal .hint { font-size: 12px; margin: 8px 0 0; }
+  #modal .close { position: absolute; top: 10px; right: 12px; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
+  #btnCopy { margin-top: 12px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
   #drawer { position: fixed; top: 0; right: -480px; width: 460px; max-width: 92vw; height: 100%; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(0,0,0,.12); transition: right .18s ease; z-index: 40; overflow-y: auto; padding: 18px; }
   #drawer.open { right: 0; }
   #drawer h2 { margin: 0 0 4px; font-size: 16px; }
@@ -123,6 +132,7 @@
     <label class="toggle"><input type="checkbox" id="hideNoise" checked> hide noise</label>
     <label class="toggle"><input type="checkbox" id="onlyLinked"> with link</label>
     <button id="reset" style="border:0;background:var(--chip-bg);color:var(--muted);border-radius:8px;padding:6px 12px;cursor:pointer">Reset</button>
+    <button id="btnUpdate" style="border:0;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600">Update</button>
   </div>
 </header>
 
@@ -132,6 +142,17 @@
 </main>
 
 <div id="drawer"><button class="close" onclick="closeDrawer()">✕</button><div id="drawerBody"></div></div>
+
+<div id="modal" hidden>
+  <div class="mbox">
+    <button class="close" onclick="closeModal()">✕</button>
+    <h3>Refresh all jobs</h3>
+    <p>Paste this prompt into Claude Code to re-verify every URL in your history, mark dead links, and update the Crawled tab:</p>
+    <code id="updatePrompt">/smart-job-search update-jobs</code>
+    <p class="hint">Tip: scope it with a word, e.g. <code style="display:inline;padding:1px 6px;font-size:12px">/smart-job-search update-jobs tracked</code></p>
+    <button id="btnCopy">Copy to clipboard</button>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -374,6 +395,29 @@ function openDrawer(i) {
   document.getElementById('drawer').classList.add('open');
 }
 function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+
+/* ---------- update-prompt popup ---------- */
+const modal = document.getElementById('modal');
+document.getElementById('btnUpdate').onclick = () => { modal.hidden = false; };
+function closeModal() { modal.hidden = true; }
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+document.getElementById('btnCopy').onclick = () => {
+  copyText(document.getElementById('updatePrompt').textContent).then(() => {
+    const b = document.getElementById('btnCopy');
+    b.textContent = 'Copied ✓';
+    setTimeout(() => b.textContent = 'Copy to clipboard', 1400);
+  });
+};
+function copyText(t) {  // clipboard API needs a secure context; execCommand covers file:// edge cases
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch { /* user can select the code block manually */ }
+  ta.remove();
+  return Promise.resolve();
+}
 
 /* ---------- data loading ---------- */
 const fileInput = document.getElementById('fileInput');
