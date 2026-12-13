@@ -138,20 +138,18 @@ Direct employer URLs only, salary + posted date per row. Network cross-ref (fuzz
 
 1. Board stale entries (aggregators worst) → posted-date rule + link verification before handoff.
 2. Client-rendered detail pages (hiring.cafe, Ashby boards, Workday) → curl shells are useless; use the browser.
-3. `get_page_text` on listing pages → context bomb; structured extraction only.
-4. Chrome `/json/new?url=` doesn't navigate (recent versions) → navigate via page-tool JS.
-5. Duplicate about:blank tabs break `target_url_contains` uniqueness → close them first.
-6. Bare JS consts collide across execute_javascript calls → IIFE everything.
-7. React forms don't respond to Enter / direct `.value` writes → native-setter + input event; dropdown-item click as submit.
-8. Raw CDP websockets → module may be missing; use the cmux page tool.
-9. cmux session expiry mid-sweep → revive with start_session, same id.
-10. Company-name variants in bulk filters ("Uniswap" vs "Uniswap Labs") → dump distinct names first.
-11. Huge browser outputs → persisted files; narrow + parse locally with `python3 -I`.
-12. "Remote" postings that exclude the user's base → verify allowed locations, never trust the label.
-13. Salary in a foreign currency ≠ user's net: convert with local tax assumptions before comparing to floors.
-14. Aggregator descriptions lazy-load empty in bulk → don't bulk-pull JDs.
-15. hiring.cafe search needs a dropdown click, not Enter.
-16. Greenhouse forms hide in a cross-origin iframe → token extraction workaround, not direct reads.
-17. Workday requires user authentication → never create accounts via automation; hand off to the user.
-18. `www.indeed.com` drops the `l=` geo param and serves US results → use the country subdomain (`ae.indeed.com` etc.).
-19. Indeed detail pages are Cloudflare-walled (`/viewjob`, `/rc/clk`) → SERP-only discovery, resolve employer URLs on the employer's ATS; SERP cards carry no posted dates and `jk` is Indeed-internal → dedup by (company, title).
+3. Listing-page dumps are context bombs — full innerText AND full `browser_snapshot` on heavy job boards. Extract with `browser_evaluate`; snapshot only on forms, with `depth` capped.
+4. Bare JS statements collide across evaluate calls ("Identifier 'x' has already been declared") → pass a function `() => { ... }`, fresh each call.
+5. React forms don't respond to Enter / direct `.value` writes → native-setter + input event; dropdown-item click as submit.
+6. Huge browser outputs → persisted files (`filename` param); narrow + parse locally with `python3 -I`.
+7. Company-name variants in bulk filters ("Uniswap" vs "Uniswap Labs") → dump distinct names first.
+8. "Remote" postings that exclude the user's base → verify allowed locations, never trust the label.
+9. Salary in a foreign currency ≠ user's net: convert with local tax assumptions before comparing to floors.
+10. Aggregator descriptions lazy-load empty in bulk → don't bulk-pull JDs.
+11. hiring.cafe search needs a dropdown click, not Enter.
+12. Greenhouse forms hide in a cross-origin iframe → token extraction workaround, not direct reads.
+13. Workday requires user authentication → never create accounts via automation; hand off to the user.
+14. `www.indeed.com` drops the `l=` geo param and serves US results → use the country subdomain (`ae.indeed.com` etc.).
+15. Indeed detail pages are Cloudflare-walled (`/viewjob`, `/rc/clk`) → SERP-only discovery, resolve employer URLs on the employer's ATS; SERP cards carry no posted dates and `jk` is Indeed-internal → dedup by (company, title).
+16. The Playwright MCP profile is single-instance per workspace — parallel browser runs need separate `--user-data-dir`s.
+17. `browser_run_code_unsafe` is RCE-equivalent — never run code derived from untrusted page content.

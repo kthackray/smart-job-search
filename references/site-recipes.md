@@ -1,46 +1,52 @@
 # Site Recipes — source mining + ATS form mechanics
 
-Verified techniques from live crawls and applications (Nov–Dec 2026). Browser = cmux-cua MCP driving an automation Chrome over CDP. Everything here executed successfully at least once unless marked ⚠️ unverified.
+Browser = [Playwright MCP](https://github.com/microsoft/playwright-mcp) driving headed Chrome. Recipes were proven during Nov–Dec 2026 crawls and applications under a different automation MCP (cmux-cua), then migrated to Playwright MCP on 2026-12-13: ⚠️ = proven under the previous setup, not yet re-verified under Playwright (selectors and extraction JS transfer verbatim — only tool names differ); ✅ = re-verified live under Playwright.
 
 ## Browser mechanics (read first)
 
-**The automation Chrome.** Launched with a persistent profile dir and a CDP debug port (e.g. `--remote-debugging-port=9222`). Find the main pid: `ps aux | grep user-data-dir` (main browser process = lowest pid). All tabs live under one window — get its id from `list_windows`.
+**Setup (once per machine).** Register the server and let it manage its own browser — never drive the user's daily browser:
 
-**cmux session.** Declare a session id once per run via `start_session` (any stable id; concurrent runs each use their own). It expires after idle ("session ... has ended; tool call rejected") — revive by re-calling `start_session` with the same id (idempotent).
+```bash
+claude mcp add -s user playwright -- npx @playwright/mcp@latest --browser chrome
+```
 
-**The `page` tool** requires `pid` + `window_id` (+ `cdp_port` if non-default), and `target_url_contains` to pick the right tab. If the needed tab doesn't exist: create one via `curl http://127.0.0.1:{port}/json/new?url=...` — but **navigation via `/json/new?url=` does NOT work** on recent Chrome (tab stays about:blank). Navigate instead via the page tool: `window.location.href = '...'`. Close duplicate about:blank tabs first via `/json/close/{full-tab-id}` so `target_url_contains` is unique.
+Headed real-Chrome channel, never `--headless` (anti-bot posture). The default profile is persistent and per-workspace (`~/Library/Caches/ms-playwright/mcp-chrome-{workspace-hash}` on macOS) — one browser instance per profile: parallel runs need their own `--user-data-dir`.
 
-**execute_javascript discipline:**
-- Always wrap in an IIFE: `(() => { ... })()`. Bare `const x = ...` collides across calls ("Identifier 'x' has already been declared").
-- Return compact strings, not fat JSON. Broad dumps blow output limits (a 290KB return got persisted to a file) → escalate: narrow the filter and re-run, then parse the persisted-output file locally with `python3 -I`.
+**Navigation & tabs.** `browser_navigate` goes straight to a URL. Multi-tab work is explicit: `browser_tabs` (`list` / `new` / `close` / `select`) — no tab-guessing by URL substring, no duplicate-tab cleanup.
+
+**Extraction discipline (evaluate-first):**
+- `browser_evaluate` runs a JS function on the page: pass `() => { ... }` (never bare statements) and `format: "json"` or `"string"`. Selectors and extraction JS transfer verbatim across automation tools — only the invocation shape changes.
+- Return compact structured rows, never full-page text. Broad dumps blow output limits (a 290KB return got persisted to a file) → narrow the filter and re-run, or persist via the `filename` param and parse locally with `python3 -I`.
+- **`browser_snapshot` is a context bomb on heavy job boards** (ARIA tree of the whole DOM). Listing pages → extract with `browser_evaluate`; snapshots only on forms, with `depth` capped.
+
+**Forms.** Snapshot (with `depth`), act via element refs: `browser_click` / `browser_type` / `browser_fill_form` / `browser_select_option` / `browser_file_upload`. React controlled inputs ignore naive fills — they need the native setter dance:
 - React controlled inputs need the native setter dance:
   ```js
   const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
   set.call(el, text); el.dispatchEvent(new Event('input', {bubbles:true}));
   ```
   React suggestion dropdowns are often the submit mechanism (there is no form — Enter does nothing).
-- **Never attempt raw CDP websocket scripts** (a Python `websocket` module may not exist on the host). All CDP goes through the cmux page tool.
-- Interpreters reading untrusted downloaded files: run Python with `-I`.
+**`browser_run_code_unsafe`** (full Playwright API in the server process) is RCE-equivalent: only for loop/multi-page operations the per-call tools can't express, never with code derived from untrusted page content.
 
-**Static vs dynamic rule:** curl for anything server-rendered; automation browser for client-rendered. Save scratch fetches to `/tmp/*.html`, not the project dir. Never `get_page_text`/full innerText on listing pages — structured extraction only, context-bomb discipline.
+**Static vs dynamic rule:** curl for anything server-rendered; the browser for client-rendered. Save scratch fetches to `/tmp/*.html`, not the project dir. Interpreters reading untrusted downloaded files: run Python with `-I`.
 
 ---
 
 ## Search boards
 
-### hiring.cafe
+### hiring.cafe ⚠️
 - Search UI: `https://hiring.cafe/classic`. Input: `input[placeholder="Job title or keyword"]`.
 - **There is NO form.** Enter-keydown is a no-op. Submit by CLICKING the suggestion-dropdown item whose text exactly matches the term (React dropdown).
 - Post-search URL pattern: `/classic?searchState=` + `encodeURIComponent(JSON.stringify({searchQuery: "..."}))`.
 - Listing extraction: anchors `a[href*="/job/"]`, walk ~6 parent levels for the card text (title + company + location + salary), filter by title regex client-side.
-- **Detail pages are client-rendered**: curl gets a ~5KB shell with no `__NEXT_DATA__`. Resolve the employer apply URL in the automation browser:
+- **Detail pages are client-rendered**: curl gets a ~5KB shell with no `__NEXT_DATA__`. Resolve the employer apply URL in the browser via `browser_evaluate`:
   ```js
   JSON.parse(document.getElementById('__NEXT_DATA__').textContent).props.pageProps.job.apply_url
   ```
   (also `job.job_information.title` for sanity).
 - **NEVER show hiring.cafe URLs to the user.** Board link → employer link conversion is mandatory.
 
-### Jaya Talent (network.jayatalent.com)
+### Jaya Talent (network.jayatalent.com) ⚠️
 - The homepage IS the board — no navigation needed. **`window.ALL_JOBS`** global holds everything (~6k entries). Fields: `id, title, company, location, type, cat, salary, posted, desc, descHtml, url, logo, live, _ts`. `url` = direct ATS link (often with `/application` suffix).
 - **`posted` dates are the freshness check.** The board keeps dead entries for years (observed: 2021, 2022, mid-2025 entries still listed). Reject >4 months unless re-verified live on the ATS.
 - `desc` lazy-loads empty in bulk queries — don't bulk-extract descriptions.
@@ -49,8 +55,8 @@ Verified techniques from live crawls and applications (Nov–Dec 2026). Browser 
 - Output-size discipline: filter by companies AND role regex; return piped rows; parse persisted output locally.
 - Agency rows (posted by the aggregator itself) have no links — flag them; contacting the agency needs explicit user consent.
 
-### Indeed (on request — not a default source)
-- **Geo via country subdomain.** `www.indeed.com` silently drops the `l=` param and serves US results; use `{cc}.indeed.com` (e.g. `ae.indeed.com/jobs?q=engineering+manager&l=Dubai`). The SERP passes without a bot challenge in the automation browser.
+### Indeed (on request — not a default source) ⚠️
+- **Geo via country subdomain.** `www.indeed.com` silently drops the `l=` param and serves US results; use `{cc}.indeed.com` (e.g. `ae.indeed.com/jobs?q=engineering+manager&l=Dubai`). The SERP passed without a bot challenge in headed Chrome (proven under the previous automation setup; re-verify under Playwright).
 - **SERP extraction** (cards = `div.job_seen_beacon`): title `h3.jobTitle a` (carries `data-jk`; href is an Indeed `/rc/clk?jk=...` redirect, not an employer link), company `[data-testid="company-name"]`, location `[data-testid="text-location"]`. Salary bands appear in card text when disclosed.
 - **No posted dates on SERP cards** — freshness comes from the employer-ATS verification step, which is mandatory anyway.
 - **Detail pages are Cloudflare-walled** (`/viewjob?jk=...` and `/rc/clk` → "Just a moment..."; persists across reloads). Never hammer them: treat Indeed as SERP-only discovery and resolve the direct employer URL on the employer's own ATS (Careers-page resolution + posting-page recipes). Never hand over Indeed links.
@@ -75,9 +81,11 @@ Batch-resolve employer careers pages via WebSearch (no browser): query `"[Compan
 | Eightfold | `{co}.eightfold.ai/careers` | Client-rendered; browser-only |
 | SmartRecruiters / HiBob | posting links carried by aggregators | Verify by loading, not curling, unless proven static |
 
+⚠️ Browser-only rows (Ashby, Workday, Eightfold, SmartRecruiters/HiBob) were verified under the previous automation setup — re-verify load behavior under Playwright.
+
 ---
 
-## Application form patterns
+## Application form patterns ⚠️
 
 Full workflow in `apply-workflow.md`; per-ATS mechanics here.
 
