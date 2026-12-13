@@ -1,7 +1,6 @@
 {
   "name": "smart-job-search",
   "description": "End-to-end job-search skill: board sweeps with fit scoring, comp floors and right-to-work mapping, posted-date freshness verification, direct employer URLs only, tailored resumes, cover letters, and application-form support",
-  "version": "1.0.0",
   "author": {
     "name": "Kevin Thackray"
   },
