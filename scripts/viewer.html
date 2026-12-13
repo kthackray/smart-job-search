@@ -76,6 +76,8 @@
   #drawer dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; font-size: 13px; }
   #drawer dt { color: var(--muted); }
   #drawer dd { margin: 0; word-break: break-word; white-space: pre-wrap; }
+  #drawer dd.idchip { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  #drawer dd.idchip:hover { opacity: .75; }
   #drawer .note { border-left: 3px solid var(--line); padding: 6px 10px; margin: 6px 0; background: var(--chip-bg); border-radius: 0 8px 8px 0; font-size: 13px; white-space: pre-wrap; }
   #drawer .close { float: right; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
   @media (max-width: 720px) { td.hide-sm, th.hide-sm { display: none; } }
@@ -146,10 +148,10 @@
 <div id="modal" hidden>
   <div class="mbox">
     <button class="close" onclick="closeModal()">✕</button>
-    <h3>Refresh all jobs</h3>
-    <p>Paste this prompt into Claude Code to re-verify every URL in your history, mark dead links, and update the Crawled tab:</p>
+    <h3 id="modalTitle">Refresh all jobs</h3>
+    <p id="modalDesc">Paste this prompt into Claude Code to re-verify every URL in your history, mark dead links, and update the Crawled tab:</p>
     <code id="updatePrompt">/smart-job-search update-jobs</code>
-    <p class="hint">Tip: scope it with a word, e.g. <code style="display:inline;padding:1px 6px;font-size:12px">/smart-job-search update-jobs tracked</code></p>
+    <p class="hint" id="modalHint">Tip: scope it with a word, e.g. <code style="display:inline;padding:1px 6px;font-size:12px">/smart-job-search update-jobs tracked</code></p>
     <button id="btnCopy">Copy to clipboard</button>
   </div>
 </div>
@@ -390,15 +392,34 @@ function openDrawer(i) {
   document.getElementById('drawerBody').innerHTML = `
     <h2>${esc(r.company || '')}</h2>
     <div class="sub">${esc(r.title || '')} ${pill(r[DATASETS[current].pillKey])}</div>
-    <dl>${fields.map(c => `<dt>${c.replace(/_/g,' ')}</dt><dd>${esc(r[c])}</dd>`).join('')}</dl>
+    <dl>${fields.map(c => c === 'id'
+      ? `<dt>${c.replace(/_/g,' ')}</dt><dd class="idchip" title="Click for the apply prompt" onclick="applyPrompt(${i})">${esc(r[c])}</dd>`
+      : `<dt>${c.replace(/_/g,' ')}</dt><dd>${esc(r[c])}</dd>`).join('')}</dl>
     ${notes ? `<h3 style="font-size:13px;margin:16px 0 4px">Notes</h3>${notes}` : ''}`;
   document.getElementById('drawer').classList.add('open');
 }
 function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
 
-/* ---------- update-prompt popup ---------- */
+/* ---------- prompt popup (reusable: update + per-job apply) ---------- */
 const modal = document.getElementById('modal');
-document.getElementById('btnUpdate').onclick = () => { modal.hidden = false; };
+function openPromptModal(title, desc, prompt, hintHtml) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalDesc').textContent = desc;
+  document.getElementById('updatePrompt').textContent = prompt;
+  const hintEl = document.getElementById('modalHint');
+  if (hintHtml) { hintEl.innerHTML = hintHtml; hintEl.style.display = ''; } else { hintEl.style.display = 'none'; }
+  modal.hidden = false;
+}
+function applyPrompt(i) {  // id chip in the drawer — prompt scoped to this row's id
+  const id = DS[current].rows[i].id || '';
+  openPromptModal('Apply to this job',
+    'Paste this prompt into Claude Code to scout the application form and prepare answers (you confirm before anything is submitted):',
+    '/smart-job-search apply ' + id, '');
+}
+document.getElementById('btnUpdate').onclick = () => openPromptModal('Refresh all jobs',
+  'Paste this prompt into Claude Code to re-verify every URL in your history, mark dead links, and update the Crawled tab:',
+  '/smart-job-search update-jobs',
+  'Tip: scope it with a word, e.g. <code style="display:inline;padding:1px 6px;font-size:12px">/smart-job-search update-jobs tracked</code>');
 function closeModal() { modal.hidden = true; }
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
