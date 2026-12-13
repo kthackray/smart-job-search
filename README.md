@@ -28,12 +28,13 @@ Needs: Node.js 18+, Google Chrome, and Python 3 (history writes run `python3 -I`
 | **C. Tailored resume** | Reframe only what's documented, never invent; saved to `CVs/` |
 | **D. Cover letter** | Human voice, every claim anchored in the resume; saved to `Letters/` |
 | **E. Application** | Scout form → propose answers once → fill → the user confirms and submits |
+| **F. Job refresh** (`update-jobs`) | Re-verify every job URL in history, host by host; dead = marked, board links swapped for employer URLs, rows updated in place |
 
 ## Files
 
 | Path | Purpose |
 |---|---|
-| `SKILL.md` | Entry point: config resolution, workflows A–E, hard rules |
+| `SKILL.md` | Entry point: config resolution, workflows A–F, hard rules |
 | `references/rules.md` | Fit scoring, comp floors, freshness, geo/right-to-work, history schema, pitfalls ledger |
 | `references/site-recipes.md` | Per-site crawl recipes + automation-browser mechanics |
 | `references/writing.md` | Resume tailoring + cover letter frameworks |

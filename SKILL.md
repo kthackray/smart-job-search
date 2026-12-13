@@ -1,6 +1,6 @@
 ---
 name: smart-job-search
-description: Runs a personalized job-search sweep across crawled boards (hiring.cafe, Jaya Talent; Indeed on request) and any employer ATS, with fit scoring against the user's preferences, comp-floor economics, right-to-work mapping, posted-date freshness verification before any link is shown, direct employer URLs only (never board links), full logging to job-history.csv, tailored resumes, cover letters, and application-form support. Use when the user asks to search jobs, run a daily sweep, mine a job source, evaluate a posting, get links/comp estimates, tailor a resume, write a cover letter, or fill an application form.
+description: Runs a personalized job-search sweep across crawled boards (hiring.cafe, Jaya Talent; Indeed on request) and any employer ATS, with fit scoring against the user's preferences, comp-floor economics, right-to-work mapping, posted-date freshness verification before any link is shown, direct employer URLs only (never board links), full logging to job-history.csv, tailored resumes, cover letters, and application-form support. Use when the user asks to search jobs, run a daily sweep, mine a job source, evaluate a posting, get links/comp estimates, tailor a resume, write a cover letter, fill an application form, or refresh/re-verify the jobs already in history (update-jobs).
 ---
 
 # Smart Job Search
@@ -65,6 +65,16 @@ Follow `writing.md`. 250–350 words, human voice, hyphens never em dashes, ever
 
 ### E. Application
 Follow `apply-workflow.md`: scout the form → generate missing materials → scan all fields → propose answers ONCE → fill → explicit user confirmation before submit → log `applied.md` + update history. **The user confirms and submits.** File uploads (PDF/DOCX) are manual — give the user the path.
+
+### F. Job refresh (`update-jobs`)
+Run when the user asks to update/refresh/re-verify all jobs (or `/smart-job-search update-jobs [filter]`, where filter is an optional status/company scope, e.g. `update-jobs tracked`). Re-verifies every `job_url` in `job-history.csv` and updates rows in place:
+
+1. **Select rows** — all rows with a non-empty `job_url`, minus `status=dead` rows (include those only with `--all`). Empty URL = nothing to verify; note it in the report.
+2. **Batch by ATS host** — verify host-by-host, never interleaved; max ~10 per host per run, then continue in a second pass. No hammering.
+3. **Verify per `site-recipes.md` posting-pages table**: curl for server-rendered boards (Greenhouse, Lever, Recruitee, Teamtailor), browser load for client-rendered (Ashby, Workday, Eightfold, generic). Dead = 404, "no longer accepting applications", or a redirect landing on the board root / careers index instead of the posting.
+4. **Swap board URLs for employer URLs** — any row still carrying an aggregator/board link gets the direct employer URL resolved and written over it (hard rule: board URLs are never shown).
+5. **Update each row** via `scripts/job-history.py` (`upsert`): `last_verified=today`; `freshness=verified|stale|dead`; `status=dead` when confirmed gone; append a note with what changed (redirect target, new URL, "removed from ATS"). Rows are never deleted — dead rows keep their history.
+6. **Report**: one table — company | title | old state → new state | new URL if changed. Only fresh verified links are offered as clickable; stale/dead are listed but not linked.
 
 ## Hard rules
 
