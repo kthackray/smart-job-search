@@ -1,0 +1,24 @@
+{
+  "name": "smart-job-search",
+  "owner": {
+    "name": "Kevin Thackray"
+  },
+  "metadata": {
+    "description": "End-to-end job-search skill for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "smart-job-search",
+      "source": "./",
+      "description": "End-to-end job-search skill: board sweeps with fit scoring, comp floors and right-to-work mapping, posted-date freshness verification, direct employer URLs only, tailored resumes, cover letters, and application-form support",
+      "version": "1.0.0",
+      "author": {
+        "name": "Kevin Thackray"
+      },
+      "repository": "https://github.com/kthackray/smart-job-search",
+      "license": "Apache-2.0",
+      "keywords": ["job-search", "career", "resume", "cover-letter", "ats", "playwright"],
+      "category": "productivity"
+    }
+  ]
+}

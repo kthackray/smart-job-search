@@ -4,21 +4,20 @@ A [Claude Code](https://claude.com/claude-code) skill that runs an end-to-end jo
 
 **Ships empty of personal data.** All candidate-specific criteria — target roles, comp floors, right-to-work map, must-haves, dealbreakers — live in the user's own data directory (`DATA_DIR`, default `.smart-job-search/` in the project root). The engine contains none, so it's shareable as-is. On first run the skill interviews the user and writes `preferences.md`; every later run reads it instead of re-asking.
 
-## Install (2 commands, then restart)
+## Install (one marketplace, no terminal needed)
 
-Run these in a terminal:
+Inside Claude Code, run:
 
-```bash
-# 1. Copy the skill into Claude Code's skills folder
-git clone https://github.com/kthackray/smart-job-search.git ~/.claude/skills/smart-job-search
-
-# 2. Add the browser engine the crawling recipes use
-claude mcp add -s user playwright -- npx @playwright/mcp@latest --browser chrome
+```
+/plugin marketplace add kthackray/smart-job-search
+/plugin install smart-job-search@smart-job-search
 ```
 
-Then **restart Claude Code** (browser servers load at startup) and just ask it: "search jobs", "run a daily sweep", "evaluate this posting", "tailor a resume", or "fill this application".
+On Claude Code v2.1.337+ a single `/plugin install kthackray/smart-job-search` does both in one step. Prefer a shell? `claude plugin install smart-job-search --marketplace kthackray/smart-job-search`.
 
-Needs: [Git](https://git-scm.com), Node.js 18+, Google Chrome, and Python 3 (history writes run `python3 -I`).
+That's it — the plugin **ships its own Playwright browser server** (headed Chrome), so there's no separate MCP setup. Then just ask: "search jobs", "run a daily sweep", "evaluate this posting", "tailor a resume", or "fill this application". If the browser tools don't appear right away, restart Claude Code once.
+
+Needs: Node.js 18+, Google Chrome, and Python 3 (history writes run `python3 -I`). Updates: `claude plugin update smart-job-search@smart-job-search` (marketplaces don't auto-update by default).
 
 ## What it does
 
