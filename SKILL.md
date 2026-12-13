@@ -81,6 +81,8 @@ Run when the user asks to update/refresh/re-verify all jobs (or `/smart-job-sear
 ### G. Job history viewer
 `scripts/viewer.html` is a zero-backend, zero-build HTML/JS UI over the data dir (pure client-side; no candidate data inside the skill file). Two tabs: **History** (`job-history.csv`) and **Crawled** (`crawled-jobs.csv` from workflow F). Data loads two ways: served over HTTP it auto-fetches both CSVs; opened as `file://` it shows a drag-and-drop zone (drop either CSV). Serve with `python3 -m http.server -d .smart-job-search 8642` → `http://localhost:8642/viewer.html`. Board URLs are never rendered as clickable links (hard rule upheld in the UI). Offer to open it after logging rows or running workflow F.
 
+**Reply footer (every skill interaction):** end every reply produced under this skill with a one-line pointer to the local viewer, e.g. `📊 Viewer: http://localhost:8642/viewer.html` — and append the serve one-liner (`python3 -m http.server -d .smart-job-search 8642`) whenever the server isn't already running.
+
 ## Hard rules
 
 - **Never show board/search-engine URLs (hiring.cafe, aggregators) to the user** — resolve direct employer URLs first.
