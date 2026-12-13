@@ -163,7 +163,7 @@ const DATASETS = {
     cols: [
       { k:'date_added', label:'Added', hideSm:true }, { k:'company', label:'Company', link:true },
       { k:'title', label:'Title' }, { k:'location', label:'Location', hideSm:true },
-      { k:'source', label:'Source', hideSm:true }, { k:'fit', label:'Fit', hideSm:true },
+      { k:'source', label:'Source', hideSm:true }, { k:'fit', label:'Fit', hideSm:true, rank:{ 'high':0, 'high-ish':1, 'medium-high':2, 'medium':3, 'low':4, 'skip':5 } },
       { k:'comp_verdict', label:'Comp', hideSm:true }, { k:'status', label:'Status', pill:true },
       { k:'applied_date', label:'Applied', hideSm:true }, { k:'date_updated', label:'Updated' },
     ],
@@ -177,7 +177,7 @@ const DATASETS = {
     ],
     searchBlob: r => [r.company, r.title, r.notes, r.location, r.stage, r.search_terms],
     hideNoiseField: 'status', hideNoiseValue: 'noise',
-    defaultSort: 'date_updated',
+    defaultSort: 'fit',
   },
   crawled: {
     file: 'crawled-jobs.csv',
@@ -266,7 +266,9 @@ function buildControls() {
   };
   document.getElementById('thead').innerHTML = '<tr>' + cfg.cols.map(c =>
     `<th data-k="${c.k}" class="${c.hideSm ? 'hide-sm' : ''}">${c.label}</th>`).join('') + '</tr>';
-  sortKey = cfg.defaultSort; sortDir = -1;
+  sortKey = cfg.defaultSort;
+  const defCol = cfg.cols.find(c => c.k === cfg.defaultSort);
+  sortDir = defCol && defCol.rank ? 1 : /date/.test(cfg.defaultSort) ? -1 : 1;
   document.querySelectorAll('th').forEach(th => th.onclick = () => {
     const k = th.dataset.k;
     if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = /date/.test(k) ? -1 : 1; }
@@ -312,6 +314,11 @@ function applyFilters() {
   });
   const cmp = (a, b) => {
     const va = a[sortKey] || '', vb = b[sortKey] || '';
+    const col = cfg.cols.find(c => c.k === sortKey);
+    if (col && col.rank) {  // ranked values (e.g. fit: High > Medium > Low); unknown sorts last
+      const ra = col.rank[va.toLowerCase()] ?? 99, rb = col.rank[vb.toLowerCase()] ?? 99;
+      return ra !== rb ? (ra - rb) * sortDir : va.localeCompare(vb) * sortDir;
+    }
     const na = parseFloat(va), nb = parseFloat(vb);
     if (!isNaN(na) && !isNaN(nb) && va !== '' && vb !== '') return (na - nb) * sortDir;
     return va.localeCompare(vb) * sortDir;
