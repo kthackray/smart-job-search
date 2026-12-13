@@ -4,7 +4,17 @@ A [Claude Code](https://claude.com/claude-code) skill that runs an end-to-end jo
 
 **Ships empty of personal data.** All candidate-specific criteria — target roles, comp floors, right-to-work map, must-haves, dealbreakers — live in the user's own data directory (`DATA_DIR`, default `.smart-job-search/` in the project root). The engine contains none, so it's shareable as-is. On first run the skill interviews the user and writes `preferences.md`; every later run reads it instead of re-asking.
 
-## Install (one marketplace, no terminal needed)
+## Install
+
+### Easiest: just ask Claude Code
+
+Open Claude Code and paste this prompt — it handles the marketplace add and plugin install for you:
+
+```
+Install the smart-job-search skill from https://github.com/kthackray/smart-job-search
+```
+
+### Manual (slash commands)
 
 Inside Claude Code, run:
 
