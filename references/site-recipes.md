@@ -34,20 +34,17 @@ Headed real-Chrome channel, never `--headless` (anti-bot posture). The default p
 
 ## Search boards
 
-### hiring.cafe ⚠️
-- Search UI: `https://hiring.cafe/classic`. Input: `input[placeholder="Job title or keyword"]`.
-- **There is NO form.** Enter-keydown is a no-op. Submit by CLICKING the suggestion-dropdown item whose text exactly matches the term (React dropdown).
-- Post-search URL pattern: `/classic?searchState=` + `encodeURIComponent(JSON.stringify({searchQuery: "..."}))`.
-- Listing extraction: anchors `a[href*="/job/"]`, walk ~6 parent levels for the card text (title + company + location + salary), filter by title regex client-side.
-- **Detail pages are client-rendered**: curl gets a ~5KB shell with no `__NEXT_DATA__`. Resolve the employer apply URL in the browser via `browser_evaluate`:
-  ```js
-  JSON.parse(document.getElementById('__NEXT_DATA__').textContent).props.pageProps.job.apply_url
-  ```
-  (also `job.job_information.title` for sanity).
+### hiring.cafe ✅ (re-verified 2026-12-13 under Playwright)
+- Domain is **hiringcafe.com** (hiring.cafe 301s there); classic UI at `/classic`.
+- **Submitting a search**: there is NO form. Type into the combobox (`getByRole('combobox', { name: 'Job title or keyword' })`, `pressSequentially`), then CLICK the suggestion option whose text exactly matches the term.
+- **Reusable search URLs** (proven): `searchState` query param = JSON, e.g. `{"locations":[{...UAE block...}],"searchQuery":"Solution Architect","sortBy":"date"}`. Capture a location block once by picking a country in the "Locations & Environments" dialog (combobox `#react-select-multi_location_selector-input`), then build URLs for every query. `sortBy:"date"` sorts newest-first. The dialog closes only via its Close button ref — Escape does not dismiss it, and a stuck chakra modal intercepts all clicks.
+- **Listing cards**: `document.querySelectorAll('.hc-card-grid > div')`; card innerText lines = posted-age (e.g. "3d", "1mo"), title, location, work-env, type, company blurb. The `/job/` slug encodes title-company-location. Filter by role regex + geo regex client-side.
+- **Pagination is client-side page-number clicks** (nav buttons "1".."10", one window). ~20 cards/page; click through 5–10 pages per query for a weekly sweep.
+- **Detail pages are Cloudflare-walled for curl** ("Just a moment...") — resolve employer URLs in the browser: `__NEXT_DATA__` → `props.pageProps.job` → `apply_url` is an internal tracker `/applyclick/0/{slug}`. Navigate the browser to `https://hiringcafe.com/applyclick/0/{slug}` and the final `page.url()` IS the employer ATS URL (this doubles as the liveness check). Works batched via `browser_run_code_unsafe` over a fixed slug list.
 - **NEVER show hiring.cafe URLs to the user.** Board link → employer link conversion is mandatory.
 
-### Jaya Talent (network.jayatalent.com) ⚠️
-- The homepage IS the board — no navigation needed. **`window.ALL_JOBS`** global holds everything (~6k entries). Fields: `id, title, company, location, type, cat, salary, posted, desc, descHtml, url, logo, live, _ts`. `url` = direct ATS link (often with `/application` suffix).
+### Jaya Talent (network.jayatalent.com) ✅ (re-verified 2026-12-13 under Playwright)
+- The homepage IS the board — no navigation needed. **`window.ALL_JOBS`** global holds everything (~6k entries). Fields: `id, title, company, location, type, cat, salary, posted, desc, descHtml, url, logo, live, _ts`. `url` = direct ATS link (often with `/application` suffix). Look up specific rows by `id` to fetch URLs after a bulk regex pass.
 - **`posted` dates are the freshness check.** The board keeps dead entries for years (observed: 2021, 2022, mid-2025 entries still listed). Reject >4 months unless re-verified live on the ATS.
 - `desc` lazy-loads empty in bulk queries — don't bulk-extract descriptions.
 - ⚠️ **"Remote" often means US-only or a restricted-country list.** Verify allowed locations per posting before scoring.
