@@ -41,6 +41,7 @@ Reference files (read the one you need when you reach that step):
 | `profile.md` (work history) | — | — | Recommended | Recommended | — |
 | `linkedin-contacts.csv` | Optional | Optional | — | — | — |
 | `application-data.md` | — | — | — | — | Created if missing |
+| `crawled-jobs.csv` | — | — | — | — | Written by workflow F, read by the viewer |
 
 ## Workflow
 
@@ -74,7 +75,11 @@ Run when the user asks to update/refresh/re-verify all jobs (or `/smart-job-sear
 3. **Verify per `site-recipes.md` posting-pages table**: curl for server-rendered boards (Greenhouse, Lever, Recruitee, Teamtailor), browser load for client-rendered (Ashby, Workday, Eightfold, generic). Dead = 404, "no longer accepting applications", or a redirect landing on the board root / careers index instead of the posting.
 4. **Swap board URLs for employer URLs** — any row still carrying an aggregator/board link gets the direct employer URL resolved and written over it (hard rule: board URLs are never shown).
 5. **Update each row** via `scripts/job-history.py` (`upsert`): `last_verified=today`; `freshness=verified|stale|dead`; `status=dead` when confirmed gone; append a note with what changed (redirect target, new URL, "removed from ATS"). Rows are never deleted — dead rows keep their history.
-6. **Report**: one table — company | title | old state → new state | new URL if changed. Only fresh verified links are offered as clickable; stale/dead are listed but not linked.
+6. **Log every crawl result** to `DATA_DIR/crawled-jobs.csv` (upsert, keyed by the history row's `id` — newest result per job wins). Columns: `id, verified_date, company, title, ats, url, final_url, http_status, result, row_status, note` where `result` ∈ `live | moved | dead | error` and `row_status` is the history row's status at crawl time. Create the file with headers on first run. This feed powers the viewer's **Crawled** tab.
+7. **Report**: one table — company | title | old state → new state | new URL if changed. Only fresh verified links are offered as clickable; stale/dead are listed but not linked.
+
+### G. Job history viewer
+`scripts/viewer.html` is a zero-backend, zero-build HTML/JS UI over the data dir (pure client-side; no candidate data inside the skill file). Two tabs: **History** (`job-history.csv`) and **Crawled** (`crawled-jobs.csv` from workflow F). Data loads two ways: served over HTTP it auto-fetches both CSVs; opened as `file://` it shows a drag-and-drop zone (drop either CSV). Serve with `python3 -m http.server -d .smart-job-search 8642` → `http://localhost:8642/viewer.html`. Board URLs are never rendered as clickable links (hard rule upheld in the UI). Offer to open it after logging rows or running workflow F.
 
 ## Hard rules
 

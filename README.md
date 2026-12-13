@@ -28,7 +28,8 @@ Needs: Node.js 18+, Google Chrome, and Python 3 (history writes run `python3 -I`
 | **C. Tailored resume** | Reframe only what's documented, never invent; saved to `CVs/` |
 | **D. Cover letter** | Human voice, every claim anchored in the resume; saved to `Letters/` |
 | **E. Application** | Scout form → propose answers once → fill → the user confirms and submits |
-| **F. Job refresh** (`update-jobs`) | Re-verify every job URL in history, host by host; dead = marked, board links swapped for employer URLs, rows updated in place |
+| **F. Job refresh** (`update-jobs`) | Re-verify every job URL in history, host by host; dead = marked, board links swapped for employer URLs, rows updated in place; every crawl result logged to `crawled-jobs.csv` |
+| **G. Job history viewer** | Zero-backend HTML viewer over the data dir (History + Crawled tabs); serve statically or drag-and-drop the CSVs |
 
 ## Files
 
@@ -40,6 +41,7 @@ Needs: Node.js 18+, Google Chrome, and Python 3 (history writes run `python3 -I`
 | `references/writing.md` | Resume tailoring + cover letter frameworks |
 | `references/apply-workflow.md` | Application data contract, field matching, form filling |
 | `scripts/job-history.py` | Helper CLI for the 29-column `job-history.csv` (`list`/`get`/`upsert`/`stats`) |
+| `scripts/viewer.html` | Zero-backend viewer UI (History + Crawled tabs) — open over a static server or drag-drop the CSVs |
 
 ## Design principles
 

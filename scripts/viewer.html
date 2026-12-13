@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Viewer — smart-job-search</title>
+<style>
+  :root {
+    --bg: #f7f7f8; --panel: #ffffff; --ink: #1a1d21; --muted: #6b7280;
+    --line: #e5e7eb; --accent: #2563eb; --accent-ink: #ffffff;
+    --green: #16a34a; --red: #dc2626; --violet: #7c3aed; --gray: #9ca3af;
+    --chip-bg: #eef2f7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a20; --ink: #e6e8eb; --muted: #9aa1ab;
+      --line: #262b33; --accent: #3b82f6; --accent-ink: #ffffff; --chip-bg: #1f2530;
+      --green: #4ade80; --red: #f87171; --violet: #a78bfa; --gray: #6b7280;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 10; background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 20px 10px; }
+  h1 { font-size: 16px; margin: 0 0 10px; font-weight: 650; letter-spacing: -0.01em; }
+  h1 span { color: var(--muted); font-weight: 500; font-size: 12px; margin-left: 8px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tab { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .tiles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tile { background: var(--chip-bg); border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid transparent; user-select: none; }
+  .tile b { font-size: 15px; margin-right: 6px; }
+  .tile small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .tile.active { border-color: var(--accent); }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type="search"], select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  input[type="search"] { min-width: 220px; flex: 1; max-width: 420px; }
+  label.toggle { display: flex; gap: 5px; align-items: center; color: var(--muted); font-size: 12px; cursor: pointer; }
+  main { padding: 0 20px 60px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); cursor: pointer; }
+  th:hover { color: var(--ink); }
+  td.co a { color: var(--accent); text-decoration: none; }
+  td.co a:hover { text-decoration: underline; }
+  tr:hover td { background: var(--chip-bg); }
+  tr.hl td:first-child { box-shadow: inset 3px 0 0 var(--green); }
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
+  .pc-green { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+  .pc-accent { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .pc-violet { background: color-mix(in srgb, var(--violet) 16%, transparent); color: var(--violet); }
+  .pc-red { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+  .pc-gray { background: color-mix(in srgb, var(--gray) 18%, transparent); color: var(--muted); }
+  .muted { color: var(--muted); }
+  #count { color: var(--muted); font-size: 12px; margin: 8px 2px; }
+  #loader { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 50; }
+  #loader .box { border: 2px dashed var(--line); border-radius: 14px; padding: 40px 56px; text-align: center; color: var(--muted); }
+  #loader.dragging { background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+  #loader.dragging .box { border-color: var(--accent); color: var(--accent); }
+  #loader button { margin-top: 12px; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; }
+  #loader code { background: var(--chip-bg); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  #drawer { position: fixed; top: 0; right: -480px; width: 460px; max-width: 92vw; height: 100%; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgba(0,0,0,.12); transition: right .18s ease; z-index: 40; overflow-y: auto; padding: 18px; }
+  #drawer.open { right: 0; }
+  #drawer h2 { margin: 0 0 4px; font-size: 16px; }
+  #drawer .sub { color: var(--muted); margin-bottom: 14px; }
+  #drawer dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; font-size: 13px; }
+  #drawer dt { color: var(--muted); }
+  #drawer dd { margin: 0; word-break: break-word; white-space: pre-wrap; }
+  #drawer .note { border-left: 3px solid var(--line); padding: 6px 10px; margin: 6px 0; background: var(--chip-bg); border-radius: 0 8px 8px 0; font-size: 13px; white-space: pre-wrap; }
+  #drawer .close { float: right; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
+  @media (max-width: 720px) { td.hide-sm, th.hide-sm { display: none; } }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="box">
+    <div style="font-size:34px">📄</div>
+    <div style="margin-top:8px">Drop <b>job-history.csv</b> or <b>crawled-jobs.csv</b> here<br><span style="font-size:12px">or</span></div>
+    <button onclick="fileInput.click()">Choose file…</button>
+    <p style="font-size:12px; max-width:460px">Auto-load works when this file is served from the data dir:<br>
+      <code>python3 -m http.server -d .smart-job-search 8642</code><br>
+      then open <code>http://localhost:8642/viewer.html</code></p>
+  </div>
+</div>
+<input type="file" id="fileInput" accept=".csv" hidden>
+
+<header>
+  <h1>Job Viewer <span id="fileTag"></span></h1>
+  <div class="tabs" id="tabs" hidden>
+    <button class="tab" data-ds="history">History</button>
+    <button class="tab" data-ds="crawled">Crawled</button>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="bar">
+    <input type="search" id="q" placeholder='Search… (press "/")'>
+    <select id="fStatus"></select>
+    <select id="fFit"><option value="">Fit: all</option></select>
+    <select id="fSource"><option value="">Source: all</option></select>
+    <label class="toggle"><input type="checkbox" id="hideNoise" checked> hide noise</label>
+    <label class="toggle"><input type="checkbox" id="onlyLinked"> with link</label>
+    <button id="reset" style="border:0;background:var(--chip-bg);color:var(--muted);border-radius:8px;padding:6px 12px;cursor:pointer">Reset</button>
+  </div>
+</header>
+
+<main>
+  <div id="count"></div>
+  <table id="tbl"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+</main>
+
+<div id="drawer"><button class="close" onclick="closeDrawer()">✕</button><div id="drawerBody"></div></div>
+
+<script>
+'use strict';
+/* ---------- RFC-4180 CSV parser (quotes, embedded commas/newlines) ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); cell = ''; rows.push(row); row = []; }
+    else if (c === '\r') { /* skip */ }
+    else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.length > 1 || (r[0] || '').trim() !== '');
+}
+
+/* ---------- dataset configs (engine knows both schemas; no candidate data inside) ---------- */
+const DATASETS = {
+  history: {
+    file: 'job-history.csv',
+    detect: h => h.includes('fit') && h.includes('status') && h.includes('date_added'),
+    pillKey: 'status',
+    pillColor: { applied:'green', tracked:'accent', prepared:'violet', rejected:'red', dead:'gray', discarded:'gray', 'paused-by-company':'gray', noise:'gray' },
+    cols: [
+      { k:'date_added', label:'Added', hideSm:true }, { k:'company', label:'Company', link:true },
+      { k:'title', label:'Title' }, { k:'location', label:'Location', hideSm:true },
+      { k:'source', label:'Source', hideSm:true }, { k:'fit', label:'Fit', hideSm:true },
+      { k:'comp_verdict', label:'Comp', hideSm:true }, { k:'status', label:'Status', pill:true },
+      { k:'applied_date', label:'Applied', hideSm:true }, { k:'date_updated', label:'Updated' },
+    ],
+    tiles: [
+      { label:'All', test:()=>true },
+      { label:'Applied', test:r=>r.status==='applied' },
+      { label:'Tracked', test:r=>r.status==='tracked' },
+      { label:'Rejected', test:r=>r.status==='rejected' },
+      { label:'Dead', test:r=>r.status==='dead'||r.status==='discarded' },
+      { label:'High fit', test:r=>/high/i.test(r.fit||'') },
+    ],
+    searchBlob: r => [r.company, r.title, r.notes, r.location, r.stage, r.search_terms],
+    hideNoiseField: 'status', hideNoiseValue: 'noise',
+    defaultSort: 'date_updated',
+  },
+  crawled: {
+    file: 'crawled-jobs.csv',
+    detect: h => h.includes('result') && h.includes('final_url') || h.includes('http_status'),
+    pillKey: 'result',
+    pillColor: { live:'green', moved:'accent', dead:'red', error:'gray' },
+    cols: [
+      { k:'verified_date', label:'Verified' }, { k:'company', label:'Company', link:true },
+      { k:'title', label:'Title' }, { k:'ats', label:'ATS', hideSm:true },
+      { k:'row_status', label:'Hist. status', pill:true }, { k:'result', label:'Result', pill:true },
+      { k:'http_status', label:'HTTP', hideSm:true }, { k:'note', label:'Note', hideSm:true },
+    ],
+    tiles: [
+      { label:'All', test:()=>true },
+      { label:'Live', test:r=>r.result==='live' },
+      { label:'Moved', test:r=>r.result==='moved' },
+      { label:'Dead', test:r=>r.result==='dead' },
+      { label:'Error', test:r=>r.result==='error' },
+      { label:'Applied & live', test:r=>r.result==='live' && r.row_status==='applied' },
+    ],
+    searchBlob: r => [r.company, r.title, r.note, r.ats],
+    hideNoiseField: null,
+    defaultSort: 'verified_date',
+  },
+};
+/* board URLs are never surfaced as clickable (skill hard rule) */
+const BOARD_RE = /(hiring\.cafe|hiringcafe\.com|indeed\.com|linkedin\.com\/jobs|wttjobs|jobicy|remotive|remoteok|wellfound|otta)/i;
+
+const DS = {};          // dsName -> { rows, name }
+let current = null, view = [], sortKey = null, sortDir = -1, tileFilter = '';
+
+function detectDS(header) {
+  for (const [name, cfg] of Object.entries(DATASETS)) if (cfg.detect(header.map(x => x.toLowerCase()))) return name;
+  return 'history';
+}
+
+function load(text, name) {
+  const rows = parseCSV(text);
+  const head = rows[0].map(h => h.trim());
+  const dsName = detectDS(head);
+  const cfg = DATASETS[dsName];
+  const data = rows.slice(1).map(r => {
+    const o = {};
+    head.forEach((h, i) => o[h] = r[i] || '');
+    return o;
+  });
+  DS[dsName] = { rows: data, name };
+  document.getElementById('loader').style.display = 'none';
+  document.getElementById('tabs').hidden = false;
+  switchDS(dsName);
+}
+
+function switchDS(dsName) {
+  current = dsName;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.ds === dsName));
+  buildControls(); buildTiles(); applyFilters();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchDS(t.dataset.ds));
+
+/* ---------- controls ---------- */
+function buildControls() {
+  const cfg = DATASETS[current], rows = DS[current].rows;
+  const uniq = k => [...new Set(rows.map(r => r[k]).filter(Boolean))].sort();
+  const statusSel = document.getElementById('fStatus');
+  const pillField = cfg.pillKey;
+  statusSel.innerHTML = `<option value="">${pillField}: all</option>` + uniq(pillField).map(v => `<option>${v}</option>`).join('');
+  statusSel.onchange = applyFilters;
+  const fitSel = document.getElementById('fFit');
+  const hasFit = rows.some(r => r.fit !== undefined);
+  fitSel.style.display = hasFit ? '' : 'none';
+  if (hasFit) { fitSel.innerHTML = `<option value="">Fit: all</option>` + uniq('fit').map(v => `<option>${v}</option>`).join(''); fitSel.onchange = applyFilters; }
+  const srcSel = document.getElementById('fSource');
+  const hasSrc = rows.some(r => r.source !== undefined);
+  srcSel.style.display = hasSrc ? '' : 'none';
+  if (hasSrc) { srcSel.innerHTML = `<option value="">Source: all</option>` + uniq('source').map(v => `<option>${v}</option>`).join(''); srcSel.onchange = applyFilters; }
+  document.getElementById('q').oninput = applyFilters;
+  document.getElementById('hideNoise').onchange = applyFilters;
+  document.getElementById('onlyLinked').onchange = applyFilters;
+  document.getElementById('reset').onclick = () => {
+    ['fStatus','fFit','fSource'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('q').value = ''; tileFilter = '';
+    document.getElementById('hideNoise').checked = true;
+    document.getElementById('onlyLinked').checked = false;
+    buildTiles(); applyFilters();
+  };
+  document.getElementById('thead').innerHTML = '<tr>' + cfg.cols.map(c =>
+    `<th data-k="${c.k}" class="${c.hideSm ? 'hide-sm' : ''}">${c.label}</th>`).join('') + '</tr>';
+  sortKey = cfg.defaultSort; sortDir = -1;
+  document.querySelectorAll('th').forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = /date/.test(k) ? -1 : 1; }
+    applyFilters();
+  });
+}
+
+function buildTiles() {
+  const cfg = DATASETS[current], rows = DS[current].rows;
+  document.getElementById('tiles').innerHTML = cfg.tiles.map(t => {
+    const n = rows.filter(r => t.test(r)).length;
+    const key = t.label.toLowerCase().replace(/[^a-z]+/g, '-');
+    return `<div class="tile ${tileFilter === key ? 'active' : ''}" data-k="${key}"><b>${n}</b><small>${t.label}</small></div>`;
+  }).join('');
+  document.querySelectorAll('.tile').forEach(t => t.onclick = () => {
+    tileFilter = t.dataset.k === tileFilter ? '' : t.dataset.k;
+    buildTiles(); applyFilters();
+  });
+}
+
+/* ---------- filter + render ---------- */
+function applyFilters() {
+  const cfg = DATASETS[current];
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const st = document.getElementById('fStatus').value;
+  const fit = document.getElementById('fFit').value;
+  const src = document.getElementById('fSource').value;
+  const hideNoise = document.getElementById('hideNoise').checked;
+  const onlyLinked = document.getElementById('onlyLinked').checked;
+  const rows = DS[current].rows;
+  view = rows.filter(r => {
+    if (cfg.hideNoiseField && hideNoise && r[cfg.hideNoiseField] === cfg.hideNoiseValue) return false;
+    if (st && r[cfg.pillKey] !== st) return false;
+    if (fit && r.fit !== fit) return false;
+    if (src && r.source !== src) return false;
+    if (onlyLinked && !r.job_url && !r.url) return false;
+    if (tileFilter) {
+      const tile = cfg.tiles.find(t => t.label.toLowerCase().replace(/[^a-z]+/g, '-') === tileFilter);
+      if (tile && !tile.test(r)) return false;
+    }
+    if (q && !cfg.searchBlob(r).join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const cmp = (a, b) => {
+    const va = a[sortKey] || '', vb = b[sortKey] || '';
+    const na = parseFloat(va), nb = parseFloat(vb);
+    if (!isNaN(na) && !isNaN(nb) && va !== '' && vb !== '') return (na - nb) * sortDir;
+    return va.localeCompare(vb) * sortDir;
+  };
+  view.sort(cmp);
+  render();
+}
+
+function pill(value) {
+  const cfg = DATASETS[current];
+  const color = (cfg.pillColor[value] || 'gray');
+  return `<span class="pill pc-${color}">${value || '—'}</span>`;
+}
+
+function render() {
+  const cfg = DATASETS[current];
+  document.getElementById('count').textContent = `${view.length} of ${DS[current].rows.length} rows · ${current}` + (sortKey ? ` · sorted by ${sortKey}` : '');
+  document.getElementById('tbody').innerHTML = view.map(r => {
+    const url = r.job_url || r.url || '';
+    const link = url && !BOARD_RE.test(url)
+      ? `<a href="${url}" target="_blank" rel="noopener">${esc(r.company)}</a>`
+      : `${esc(r.company)}${url ? ' <span class="muted" title="board link, not shown per skill rules">⌗</span>' : ''}`;
+    const tds = cfg.cols.map(c => {
+      let inner;
+      if (c.link) inner = link;
+      else if (c.pill && c.k === cfg.pillKey) inner = pill(r[c.k]);
+      else if (c.pill) inner = pill(r[c.k]);
+      else inner = esc(short(r[c.k], 40)) || '<span class="muted">—</span>';
+      return `<td class="${c.hideSm ? 'hide-sm' : ''}">${inner}</td>`;
+    }).join('');
+    return `<tr data-i="${DS[current].rows.indexOf(r)}" class="${DATASETS[current].highlight ? DATASETS[current].highlight(r) : ''}">
+      ${tds}</tr>`;
+  }).join('');
+  document.querySelectorAll('#tbody tr').forEach(tr => tr.onclick = () => openDrawer(+tr.dataset.i));
+}
+
+DATASETS.history.highlight = r => r.status === 'applied' ? 'hl' : '';
+DATASETS.crawled.highlight = r => r.result === 'dead' && r.row_status === 'applied' ? 'hl' : '';
+
+const esc = s => (s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short = (s, n) => (s || '').length > n ? s.slice(0, n) + '…' : (s || '');
+
+function openDrawer(i) {
+  const r = DS[current].rows[i];
+  const fields = Object.keys(r).filter(k => r[k] && k !== 'notes');
+  const notes = (r.notes || '').split(' || ').filter(Boolean)
+    .map(n => `<div class="note">${esc(n)}</div>`).join('') || '';
+  document.getElementById('drawerBody').innerHTML = `
+    <h2>${esc(r.company || '')}</h2>
+    <div class="sub">${esc(r.title || '')} ${pill(r[DATASETS[current].pillKey])}</div>
+    <dl>${fields.map(c => `<dt>${c.replace(/_/g,' ')}</dt><dd>${esc(r[c])}</dd>`).join('')}</dl>
+    ${notes ? `<h3 style="font-size:13px;margin:16px 0 4px">Notes</h3>${notes}` : ''}`;
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+
+/* ---------- data loading ---------- */
+const fileInput = document.getElementById('fileInput');
+fileInput.onchange = () => { const f = fileInput.files[0]; if (f) f.text().then(t => load(t, f.name)); };
+
+const loader = document.getElementById('loader');
+['dragover','dragenter'].forEach(ev => loader.addEventListener(ev, e => { e.preventDefault(); loader.classList.add('dragging'); }));
+['dragleave','drop'].forEach(ev => loader.addEventListener(ev, e => { e.preventDefault(); loader.classList.remove('dragging'); }));
+loader.addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.csv')) f.text().then(t => load(t, f.name));
+});
+
+(async () => {  // auto-fetch both files when served over http(S) from the data dir
+  if (!/^https?:/.test(location.protocol)) return;
+  for (const name of ['job-history.csv', 'crawled-jobs.csv']) {
+    try {
+      const res = await fetch(name);
+      if (res.ok) load(await res.text(), `${name} (auto)`);
+    } catch { /* stay on drop screen */ }
+  }
+})();
+</script>
+</body>
+</html>
