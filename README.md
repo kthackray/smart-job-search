@@ -27,7 +27,7 @@ On Claude Code v2.1.337+ a single `/plugin install kthackray/smart-job-search` d
 
 That's it — the plugin **ships its own Playwright browser server** (headed Chrome), so there's no separate MCP setup. Then just ask: "search jobs", "run a daily sweep", "evaluate this posting", "tailor a resume", or "fill this application". If the browser tools don't appear right away, restart Claude Code once.
 
-Needs: Node.js 18+, Google Chrome, and Python 3 (history writes run `python3 -I`). Updates: `claude plugin update smart-job-search@smart-job-search` (marketplaces don't auto-update by default).
+Needs: Node.js 18+, Google Chrome, and Python 3 (history writes run `python3 -I`). Updates: `claude plugin update smart-job-search@smart-job-search` (marketplaces don't auto-update by default). The skill also self-checks for updates once a day on every search run and tells you when it's behind.
 
 ## What it does
 

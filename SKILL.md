@@ -29,6 +29,11 @@ Reference files (read the one you need when you reach that step):
 
 **Preferences** — read `DATA_DIR/preferences.md`. If missing, run the intake before searching (use the template in `rules.md`): target roles, comp floors, right-to-work map, must-haves, nice-to-haves, dealbreakers, source preferences. Save the answers — every later run reads this file instead of re-asking.
 
+**Update check** — keep the engine fresh without slowing runs. If `DATA_DIR/.last-update-check` holds today's date (`YYYY-MM-DD`), skip; otherwise check once, then write today's date to that file:
+- Skill dir is a git repo (dev install): `git -C {skill_dir} fetch --quiet origin`, then `git -C {skill_dir} rev-list --count HEAD..origin/main`. Count > 0 → tell the user "skill update available: N commits behind" and offer `git pull --ff-only`. The user confirms before pulling — never auto-pull.
+- Plugin install (skill dir has no `.git`): no cheap remote check exists — remind the user that marketplace installs don't auto-update and suggest `claude plugin update smart-job-search@smart-job-search`.
+- On any network failure, skip silently. This check must never block or fail a search.
+
 **Files by step** (missing required file → ask the user, don't guess):
 
 | File | Search | Evaluate | Resume | Cover letter | Apply |
